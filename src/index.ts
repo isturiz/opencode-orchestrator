@@ -142,6 +142,7 @@ export default Plugin.define({
     const requests = trackRequests({
       ctx,
       delay: requestDelay,
+      // These two are only shortened by the tests.
       pollDelay: delay("pollMs", undefined),
       closedDelay: delay("closedCheckMs", undefined),
       rootOf,
