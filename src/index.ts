@@ -1,5 +1,6 @@
 import type { FormAnswer, SessionInfo } from "@opencode/client"
 import { Plugin } from "@opencode/plugin"
+import type { SessionContext } from "@opencode/plugin/promise/session"
 import { stat } from "node:fs/promises"
 import { homedir } from "node:os"
 import path from "node:path"
@@ -28,6 +29,10 @@ const ON_SCREEN =
 const NOT_ON_SCREEN =
   "The session is stopped until this is answered, and the form could not be shown here. Ask the user, and don't decide it yourself. Once they decide, send their decision as shown above."
 
+// Not part of OpenCode: a plugin may add it.
+const NOTIFY_TOOL = "notify_phone"
+const NOTIFY = `The user may not be looking at this session: use ${NOTIFY_TOOL} now to say what is waiting here.`
+
 const NEXT = {
   question: ON_SCREEN,
   permission: ON_SCREEN,
@@ -53,6 +58,19 @@ const orchestratorOf = (session: SessionInfo) => {
   const link = session.metadata?.orchestrator
   if (!link || typeof link !== "object" || Array.isArray(link)) return undefined
   return typeof link.sessionID === "string" ? link.sessionID : undefined
+}
+
+/**
+ * Suggests the tool that reaches the user elsewhere, only to sessions that have it. The notice can't say so when it is
+ * sent: that happens in the location of the session that asks, and only a request tells which tools its reader has.
+ */
+const suggestNotifying = ({ tools, messages }: Pick<SessionContext, "tools" | "messages">) => {
+  if (!Object.hasOwn(tools, NOTIFY_TOOL)) return
+  for (const [index, message] of messages.entries()) {
+    if (message.role !== "user" || message.metadata?.source !== "orchestrator" || !message.metadata.onScreen) continue
+    // Replaced, not edited: OpenCode shares the parts with its own history.
+    messages[index] = { ...message, content: [...message.content, { type: "text", text: NOTIFY }] }
+  }
 }
 
 const parseModel = (reference: string) => {
@@ -94,7 +112,7 @@ export default Plugin.define({
         id,
         text: render(kind, origin, body, hidden ? NOT_ON_SCREEN : NEXT[kind]),
         description: `${LABEL[kind]}: ${origin.title}`,
-        metadata: { source: "orchestrator", sessionID: origin.id, kind },
+        metadata: { source: "orchestrator", sessionID: origin.id, kind, onScreen: NEXT[kind] === ON_SCREEN && !hidden },
         // An update waits in the inbox, without using the model, until the orchestrator next runs.
         resume: kind !== "update",
       })
@@ -209,6 +227,11 @@ export default Plugin.define({
       const target = await rootOf(await ctx.session.get({ sessionID }))
       if (orchestratorOf(target) !== caller.id) throw new Error(`${sessionID} does not report to this session`)
     }
+
+    // The same for the requests that reuse the conversation's cached prefix.
+    await ctx.session.hook("context", suggestNotifying)
+    await ctx.session.hook("compaction", suggestNotifying)
+    await ctx.session.hook("generate", suggestNotifying)
 
     await ctx.tool.transform((editor) => {
       editor.namespace({

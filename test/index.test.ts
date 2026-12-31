@@ -2,7 +2,8 @@ import { afterEach, expect, test } from "bun:test"
 import { tmpdir } from "node:os"
 import plugin from "../src/index.ts"
 
-type Notice = { sessionID: string; id: string; text: string; resume: boolean; metadata: { kind: string } }
+type Notice = { sessionID: string; id: string; text: string; resume: boolean; metadata: { kind: string; onScreen: boolean } }
+type Request = { tools: object; messages: Array<{ role: string; content: Array<{ type: string; text: string }>; metadata: object }> }
 type Tool = { name: string; execute: (input: unknown, context: unknown) => Promise<{ content: string }> }
 
 const DELAY = 20
@@ -137,6 +138,7 @@ const start = async (options: { delay?: number; only?: string } = {}) => {
 
   const load = async (directory: string) => {
     const tools = new Map<string, Tool>()
+    const hooks = new Map<string, (request: Request) => void>()
     const stop = (await plugin.setup({
       options: {
         requestDelayMs: options.delay ?? DELAY,
@@ -157,7 +159,7 @@ const start = async (options: { delay?: number; only?: string } = {}) => {
           streams.delete(stream)
         },
       },
-      session: api,
+      session: { ...api, hook: async (name: string, run: (request: Request) => void) => void hooks.set(name, run) },
       permission: permissionApi,
       storage: {
         get: async (key: string) => storage.get(key),
@@ -174,14 +176,22 @@ const start = async (options: { delay?: number; only?: string } = {}) => {
     } as never)) as () => Promise<void>
     stops.push(stop)
     await Bun.sleep(1)
-    return { stop, call: (name: string, input: unknown) => tools.get(name)!.execute(input, { sessionID: "ses_boss" }) }
+    return { stop, hooks, call: (name: string, input: unknown) => tools.get(name)!.execute(input, { sessionID: "ses_boss" }) }
+  }
+
+  /** What a request adds to a notice, in a session with these tools. */
+  const addedTo = (notice: Notice, request: string, tools: object) => {
+    const part = Object.freeze({ type: "text", text: notice.text })
+    const messages = [{ role: "user", content: [part], metadata: notice.metadata }]
+    boss.hooks.get(request)!({ tools, messages })
+    return messages[0]!.content.slice(1).map((added) => added.text).join("\n")
   }
 
   const boss = await load("/boss")
   const work = await load("/work")
   const copies = () => [...forms.values()].filter((item) => item.sessionID === "ses_boss")
   return {
-    ...{ sessions, forms, permissions, decisions, notices, prompts, storage, api, copies, load, work },
+    ...{ sessions, forms, permissions, decisions, notices, prompts, storage, api, copies, load, work, addedTo },
     call: boss.call,
     emit: async (type: string, data: unknown) => {
       const suffix = emit(type, data)
@@ -396,6 +406,33 @@ test("asks the orchestrator to do it when the copy can't be shown", async () => 
   await settle()
   expect(kinds(notices)).toEqual([["question", true]])
   expect(notices[0]!.text).toContain("could not be shown here")
+})
+
+test("suggests notify_phone for what is on screen, and only to a session that has it", async () => {
+  const { notices, addedTo, ask, askPermission, emit, api } = await start()
+  await ask()
+  askPermission()
+  await emit("session.execution.succeeded", { sessionID: "ses_work" })
+  await settle()
+  expect(notices.map((notice) => notice.metadata.kind).sort()).toEqual(["permission", "question", "turn"])
+  for (const notice of notices) {
+    expect(notice.text).not.toContain("notify_phone")
+    for (const request of ["context", "compaction", "generate"]) {
+      expect(addedTo(notice, request, { shell: {} })).toBe("")
+      const added = addedTo(notice, request, { shell: {}, notify_phone: {} })
+      if (notice.metadata.kind === "turn") expect(added).toBe("")
+      else expect(added).toContain("use notify_phone now")
+    }
+  }
+
+  // Nothing is on screen when the copy could not be shown.
+  api.form.create = async () => {
+    throw new Error("Invalid form")
+  }
+  askPermission({ id: "per_00000000b004abc" })
+  await settle()
+  expect(notices).toHaveLength(4)
+  expect(addedTo(notices[3]!, "context", { notify_phone: {} })).toBe("")
 })
 
 test("shows the form of an MCP server and tells which session it comes from", async () => {
