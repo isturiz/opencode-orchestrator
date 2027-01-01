@@ -36,7 +36,7 @@
   "scripts": {
     "test": "bun test",
     "typecheck": "tsc --noEmit",
-    "prepack": "pnpm test && pnpm typecheck"
+    "prepublishOnly": "pnpm test && pnpm typecheck"
   },
   "peerDependencies": {
     "@opencode/plugin": ">=2.7.0 <3"
