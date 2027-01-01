@@ -354,6 +354,23 @@ test("shows a permission in full, with only once and reject", async () => {
   expect(notices[0]!.text).toContain(`/api/session/ses_work/permission/${permission.id}/reply`)
 })
 
+test("keeps the options of a long permission on the screen, and says what is missing", async () => {
+  const { notices, askPermission, copies, api } = await start()
+  const script = Array.from({ length: 40 }, (_, line) => `step ${line + 1}`)
+  askPermission({ resources: [`echo ${"x".repeat(500)}`, ...script] })
+  await settle()
+  const lines = copies()[0].fields[0].description.split("\n")
+  expect(lines).toHaveLength(13)
+  expect(lines[0]).toHaveLength(161)
+  expect(lines.slice(9)).toEqual(["step 9", "(31 more lines; the session has the full text)", "", "Deletes files"])
+  expect(notices[0]!.text).toContain("step 40")
+
+  await api.form.reply({ sessionID: "ses_boss", formID: copies()[0].id, answer: { decision: "once" } })
+  await settle()
+  expect(notices[1]!.text).toContain("31 more lines")
+  expect(notices[1]!.text).not.toContain("step 40")
+})
+
 test("sends the decision about a permission, and anything unexpected as a rejection", async () => {
   for (const [decision, sent] of [["once", "once"], ["reject", "reject"], ["always", "reject"], [undefined, "reject"]]) {
     const { decisions, notices, askPermission, copies, api } = await start()

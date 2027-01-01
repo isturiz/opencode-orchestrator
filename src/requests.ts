@@ -12,6 +12,7 @@ import {
   describePermission,
   howToAnswer,
   howToReply,
+  summarizePermission,
   type Kind,
   type Origin,
 } from "./notice.ts"
@@ -394,9 +395,10 @@ export function trackRequests({ ctx, delay, pollDelay = POLL_MS, closedDelay = C
   }
 }
 
+/** What was asked, for a notice that comes after the one that showed it in full. */
 const describe = (request: Request, answer?: FormAnswer) => {
   if (request.type === "permission") {
-    const text = describePermission(request.permission)
+    const text = summarizePermission(request.permission)
     return answer ? `${text}\n→ ${decisionOf(answer)}` : text
   }
   if (!answer) return describeForm(request.form)

@@ -4,6 +4,9 @@ import path from "node:path"
 
 const MAX_PROMPT = 1_000
 const MAX_REPLY = 4_000
+// In a form, longer text pushes the options off the screen.
+const MAX_LINES = 10
+const MAX_LINE = 160
 
 export type Kind = "question" | "permission" | "unsent" | "turn" | "failed" | "update"
 
@@ -22,6 +25,19 @@ export function clip(text: string, max: number) {
   const chars = [...text.trim()]
   if (chars.length <= max) return chars.join("")
   return `${chars.slice(0, max).join("").trimEnd()}… (cut here; the session has the full text)`
+}
+
+/** Shortens a command to a few lines and says how many are missing, because whoever approves it has to know. */
+export function brief(text: string) {
+  const lines = text.trim().split("\n")
+  const shown = lines.slice(0, MAX_LINES).map((line) => {
+    const chars = [...line]
+    return chars.length <= MAX_LINE ? line : `${chars.slice(0, MAX_LINE).join("")}…`
+  })
+  const missing = lines.length - shown.length
+  if (!missing && shown.every((line, index) => line === lines[index])) return shown.join("\n")
+  const what = missing ? `${missing} more ${missing === 1 ? "line" : "lines"}` : "Long lines are cut"
+  return [...shown, `(${what}; the session has the full text)`].join("\n")
 }
 
 /** The session a message was sent from, which OpenCode records. Undefined when the user wrote it. */
@@ -73,6 +89,10 @@ export function describeForm(form: Pick<FormInfo, "title" | "fields" | "metadata
 export const describePermission = ({ action, resources, message }: PermissionRequest) =>
   [`${action}: ${resources.join("\n")}`, message].filter(Boolean).join("\n\n")
 
+/** The same, short enough to leave room for the options of a form. */
+export const summarizePermission = ({ action, resources, message }: PermissionRequest) =>
+  [brief(`${action}: ${resources.join("\n")}`), message && clip(message, MAX_PROMPT)].filter(Boolean).join("\n\n")
+
 const askedBy = (origin: Origin) => `Asked by the session "${origin.title}" in ${path.basename(origin.directory)}`
 
 /** The same form for the orchestrator's session, saying where it comes from. */
@@ -93,7 +113,7 @@ export function copyOfPermission(permission: PermissionRequest, origin: Origin):
         key: "decision",
         type: "string",
         title: "Permission",
-        description: describePermission(permission),
+        description: summarizePermission(permission),
         required: true,
         custom: false,
         options: [
