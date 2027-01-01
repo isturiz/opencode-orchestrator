@@ -1,41 +1,55 @@
-<img src="https://raw.githubusercontent.com/isturiz/opencode-orchestrator/main/assets/icon.png" alt="A smiling box connected to three smaller ones" width="96">
+<div align="center">
+
+<img src="https://raw.githubusercontent.com/isturiz/opencode-orchestrator/main/assets/icon.png" alt="A smiling box connected to three smaller ones" width="128">
 
 # opencode-orchestrator
 
-An [OpenCode](https://opencode.ai) plugin to run sessions in several projects
-from one session, the orchestrator. The others report to it on their own:
+**Run OpenCode sessions in several projects from a single one.**
+
+[![CI](https://github.com/isturiz/opencode-orchestrator/actions/workflows/ci.yml/badge.svg)](https://github.com/isturiz/opencode-orchestrator/actions/workflows/ci.yml)
+[![license](https://img.shields.io/github/license/isturiz/opencode-orchestrator)](LICENSE)
+
+</div>
+
+With this [OpenCode](https://opencode.ai) plugin, the sessions you start from
+another one, the orchestrator, report to it on their own:
 
 - what they wait for: questions, permissions and forms from MCP servers
 - what they answer after each turn
 - when they fail or are interrupted
 
-<img src="https://raw.githubusercontent.com/isturiz/opencode-orchestrator/main/assets/demo.png" alt="Two OpenCode sessions. In the first one the user asks for a session in the api project and another in the docs project, and the agent starts both. Then a question from the api session opens there: should partial refunds be allowed? The second one is the api session, with the same question open." width="760">
+<div align="center">
+
+<picture>
+  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/isturiz/opencode-orchestrator/main/assets/demo-narrow.png">
+  <img src="https://raw.githubusercontent.com/isturiz/opencode-orchestrator/main/assets/demo.png" alt="Two OpenCode sessions. In the first one the user asks for a session in the api project and another in the docs project, and the agent starts both. Then a question from the api session opens there: should partial refunds be allowed? The second one is the api session, with the same question open." width="720">
+</picture>
+
+</div>
 
 ## Install
 
 It needs OpenCode 2.7.0 or a newer 2.x.
 
 ```sh
-opencode plugin add @isturiz/opencode-orchestrator@latest
+opencode plugin add github:isturiz/opencode-orchestrator
 ```
 
 Or add it to `plugins` in `~/.config/opencode/opencode.jsonc`:
 
 ```jsonc
 {
-  "plugins": ["@isturiz/opencode-orchestrator@latest"]
+  "plugins": ["github:isturiz/opencode-orchestrator"]
 }
 ```
 
-Write the full name: `opencode-orchestrator` without `@isturiz/` is a different
-package by someone else.
+On npm, `opencode-orchestrator` is a different package by someone else.
 
 ## Use
 
 Ask for it in the session you want as the orchestrator:
 
-> Start a session in ~/code/api to add refunds, and another one in ~/code/docs
-> to explain them.
+> Start a session in ~/api to add refunds and another in ~/docs to explain them.
 
 > Follow the session ses_… and tell me when it finishes.
 
@@ -59,11 +73,11 @@ form opens in the orchestrator. Answer in either place and the other one closes.
 The first answer counts. If the one you gave to the copy came too late, the
 orchestrator tells you.
 
-| | In the session that asks | In the orchestrator's copy | In words, to the orchestrator |
-| --- | --- | --- | --- |
-| Question | As always | Same options | The agent uses `orchestrator.answer` |
-| Permission | As always | Reject or allow once | The agent runs `opencode api` in the shell |
-| MCP form | As always | Same fields | The agent uses `orchestrator.answer` |
+| | In the copy | In words, to the orchestrator |
+| --- | --- | --- |
+| Question | Same options | The agent uses `orchestrator.answer` |
+| Permission | Reject or allow once | The agent runs `opencode api` in the shell |
+| MCP form | Same fields | The agent uses `orchestrator.answer` |
 
 Closing the copy decides nothing: the session goes on waiting.
 
@@ -76,7 +90,7 @@ is told to use it when a copy opens.
 {
   "plugins": [
     {
-      "package": "@isturiz/opencode-orchestrator@latest",
+      "package": "github:isturiz/opencode-orchestrator",
       "options": { "requestDelayMs": 10000 }
     }
   ]
