@@ -6,6 +6,7 @@
 
 **Run OpenCode sessions in several projects from a single one.**
 
+[![npm](https://img.shields.io/npm/v/@isturiz/opencode-orchestrator)](https://www.npmjs.com/package/@isturiz/opencode-orchestrator)
 [![CI](https://github.com/isturiz/opencode-orchestrator/actions/workflows/ci.yml/badge.svg)](https://github.com/isturiz/opencode-orchestrator/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
@@ -32,18 +33,19 @@ another one, the orchestrator, report to it on their own:
 It needs OpenCode 2.7.0 or a newer 2.x.
 
 ```sh
-opencode plugin add github:isturiz/opencode-orchestrator
+opencode plugin add @isturiz/opencode-orchestrator@latest
 ```
 
 Or add it to `plugins` in `~/.config/opencode/opencode.jsonc`:
 
 ```jsonc
 {
-  "plugins": ["github:isturiz/opencode-orchestrator"]
+  "plugins": ["@isturiz/opencode-orchestrator@latest"]
 }
 ```
 
-On npm, `opencode-orchestrator` is a different package by someone else.
+Write the full name: `opencode-orchestrator` without `@isturiz/` is a different
+package by someone else.
 
 ## Use
 
@@ -90,7 +92,7 @@ is told to use it when a copy opens.
 {
   "plugins": [
     {
-      "package": "github:isturiz/opencode-orchestrator",
+      "package": "@isturiz/opencode-orchestrator@latest",
       "options": { "requestDelayMs": 10000 }
     }
   ]
