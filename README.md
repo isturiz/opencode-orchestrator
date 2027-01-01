@@ -7,7 +7,7 @@
 **Run OpenCode sessions in several projects from a single one.**
 
 [![CI](https://github.com/isturiz/opencode-orchestrator/actions/workflows/ci.yml/badge.svg)](https://github.com/isturiz/opencode-orchestrator/actions/workflows/ci.yml)
-[![license](https://img.shields.io/github/license/isturiz/opencode-orchestrator)](LICENSE)
+[![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 </div>
 
